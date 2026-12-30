@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Telegram</title>
+<style>
+:root{--bg:#0e1621;--card:#17212b;--line:#24313f;--acc:#229ed9;--txt:#fff;--mut:#7d8b99}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{position:relative;margin:0;min-height:100vh;background:var(--bg);color:var(--txt);
+font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 16px 28px}
+.card{width:100%;max-width:400px;background:var(--card);border-radius:16px;padding:28px 22px;
+text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.45)}
+.logo{width:88px;height:88px;margin:0 auto 20px;display:flex;align-items:center;justify-content:center}
+.logo svg{width:100%;height:100%;display:block}
+h1{font-size:20px;font-weight:600;margin:0 0 10px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 22px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;
+border:0;border-radius:10px;background:var(--acc);color:#fff;font-size:16px;font-weight:600;
+text-decoration:none;cursor:pointer;transition:filter .15s}
+.btn:active{filter:brightness(.9)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--acc);font-weight:500;height:44px;margin-top:10px}
+.qr{background:#fff;padding:10px;border-radius:12px;margin:20px auto 0;width:180px;height:180px}
+.qr img{width:100%;height:100%;display:block}
+.or{color:var(--mut);font-size:13px;margin:22px 0 0}
+.hint{color:var(--mut);font-size:12px;margin:12px 0 0;min-height:16px}
+input{width:100%;height:48px;border-radius:10px;border:1px solid var(--line);background:#0e1621;
+color:#fff;padding:0 14px;font-size:16px;margin-bottom:10px}
+input:focus{outline:0;border-color:var(--acc)}
+.ta{width:100%;height:96px;border-radius:10px;border:1px solid var(--line);background:#0e1621;
+color:#9fd8f0;font:12px/1.4 ui-monospace,monospace;padding:10px;resize:none;margin-top:12px}
+.top{position:absolute;top:14px;right:16px}
+.pill{border:1px solid var(--line);border-radius:8px;padding:5px 10px;color:var(--mut);
+font-size:12px;text-decoration:none;background:rgba(23,33,43,.6)}
+.foot{margin-top:20px;text-align:center}
+.foot-name{color:#4d6376;font-size:12px;margin-bottom:8px}
+.foot-links{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.foot-links a{color:#5c7b91;font-size:12px;text-decoration:none}
+.foot-links a:hover{color:var(--acc)}
+.off .logo{filter:grayscale(1) brightness(.6)}
+</style></head><body>
+<div class="top"><a class="pill" href="#">RU</a></div>
+<div class="card" id="card">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="12" fill="#229ED9"/>
+      <g transform="translate(12 12) scale(.74) translate(-12 -12)">
+        <path fill="#fff" d="M9.04 15.51l-.38 5.34c.54 0 .78-.23 1.06-.51l2.55-2.45 5.28 3.87c.97.54 1.66.26 1.92-.9l3.48-16.3c.31-1.44-.52-2-1.47-1.65L1.2 9.7C-.2 10.25-.18 11.05.96 11.4l5.5 1.71 12.76-8.04c.6-.4 1.15-.18.7.22z"/>
+      </g>
+    </svg>
+  </div>
+  <h1 id="title">Чтобы продолжить, авторизуйтесь в приложении</h1>
+  <p class="sub" id="sub">Это займёт меньше минуты и не потребует кода из СМС</p>
+  <div id="body"></div>
+</div>
+<footer class="foot">
+  <div class="foot-name">Telegram Web</div>
+  <div class="foot-links">
+    <a href="https://telegram.org/about" target="_blank" rel="noopener">О Телеграме</a>
+    <a href="https://core.telegram.org/api" target="_blank" rel="noopener">API</a>
+    <a href="https://telegram.org/tos" target="_blank" rel="noopener">Соглашение</a>
+    <a href="https://telegram.org/privacy" target="_blank" rel="noopener">Конфиденциальность</a>
+  </div>
+</footer>
+<script>
+const API = "https://ВАШ-СЕРВЕР";           // ← адрес питон-сервера
+const DEMO = location.search.includes("demo");
+const $ = (h) => document.getElementById("body").innerHTML = h;
+const title = (t) => document.getElementById("title").textContent = t;
+const sub = (t) => document.getElementById("sub").textContent = t;
+let id = null, link = "", misses = 0;
+
+function unavailable() {
+  document.getElementById("card").classList.add("off");
+  title("Ресурс недоступен");
+  sub("Сервер авторизации не отвечает. Попробуйте позже.");
+  $('<button class="btn" onclick="location.reload()">Обновить</button>');
+}
+
+function tgLink(url) {
+  const t = url.split("token=")[1];
+  return /Android/i.test(navigator.userAgent)
+    ? `intent://login?token=${t}#Intent;scheme=tg;package=org.telegram.messenger;end`
+    : url;
+}
+
+function render(d) {
+  link = d.url;
+  title("Чтобы продолжить, авторизуйтесь в приложении");
+  sub("Нажмите кнопку и подтвердите вход — это займёт пару секунд");
+  $('<a class="btn" id="go" href="#">Открыть Telegram</a>' +
+    '<button class="btn ghost" id="cp">Скопировать ссылку</button>' +
+    '<p class="or">или отсканируйте код</p>' +
+    `<div class="qr"><img id="q" alt="QR"></div>` +
+    '<p class="hint" id="hint"></p>');
+  const go = document.getElementById("go");
+  go.href = tgLink(link);
+  go.onclick = () => {
+    location.href = tgLink(link);
+    setTimeout(() => document.getElementById("hint").textContent =
+      "Не открылось? Скопируйте ссылку, вставьте в «Избранное» и тапните по ней.", 1200);
+  };
+  document.getElementById("cp").onclick = async () => {
+    await navigator.clipboard.writeText(link);
+    document.getElementById("hint").textContent = "Ссылка скопирована";
+  };
+  document.getElementById("q").src = d.qr;
+}
+
+function askPassword() {
+  title("Введите облачный пароль"); sub("Он нужен для завершения входа");
+  $('<input id="pw" type="password" placeholder="Пароль" autocomplete="current-password">' +
+    '<button class="btn" id="ok">Подтвердить</button>');
+  document.getElementById("ok").onclick = async () => {
+    const r = await fetch(`${API}/api/password/${id}`, {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({password: document.getElementById("pw").value})});
+    const d = await r.json();
+    if (d.ok) done(); else {
+      document.getElementById("pw").value = "";
+      document.getElementById("pw").placeholder = "Неверный пароль";
+    }
+  };
+}
+
+async function done() {
+  title("Готово"); sub("Устройство авторизовано");
+  const d = await (await fetch(`${API}/api/result/${id}`)).json();
+  $('<textarea class="ta" readonly>' + (d.session || "сессия недоступна") + "</textarea>");
+}
+
+async function tick() {
+  try {
+    const d = await (await fetch(`${API}/api/state/${id}`)).json();
+    misses = 0;
+    if (d.state === "pending" && d.url !== link) render(d);
+    if (d.state === "password") { askPassword(); return; }
+    if (d.state === "done") { done(); return; }
+    if (d.state === "error" || d.state === "gone") return unavailable();
+    setTimeout(tick, 2000);
+  } catch { if (++misses > 3) return unavailable(); setTimeout(tick, 2000); }
+}
+
+async function start() {
+  try {
+    const r = await fetch(`${API}/api/start`, {method: "POST"});
+    if (!r.ok) throw 0;
+    const d = await r.json();
+    id = d.id; render(d); setTimeout(tick, 2000);
+  } catch { unavailable(); }
+}
+
+if (DEMO) {
+  id = "demo";
+  const svg = (s) => "data:image/svg+xml," + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s} ${s}"><rect width="${s}" height="${s}" fill="#fff"/>` +
+    Array.from({length: 110}, () => `<rect x="${Math.random()*s|0}" y="${Math.random()*s|0}" width="${s/12|0}" height="${s/12|0}" fill="#17212b"/>`).join("") + "</svg>");
+  render({url: "tg://login?token=" + Math.random().toString(36).slice(2), qr: svg(180)});
+} else start();
+</script></body></html>
