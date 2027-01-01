@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <meta name="color-scheme" content="dark light" />
+<meta name="api-base" content="/api/" />
 <title>Вход в Telegram</title>
 <style>
   :root{
@@ -69,7 +70,6 @@
   a{color:var(--acc)}
   code{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-all}
   .mono{margin-top:12px; padding:12px; border-radius:12px; background:rgba(127,127,127,.10); font:12px/1.45 ui-monospace,monospace; word-break:break-all; max-height:150px; overflow:auto}
-  .hide{display:none!important}
 </style>
 </head>
 <body>
@@ -88,21 +88,35 @@ let id = q("id") || localStorage.getItem("tg_id") || "";
 let timer = null;
 let link = "";
 let busy = false;
+let BASE = document.querySelector('meta[name="api-base"]')?.content || "/api/";
 
-const api = (p, b) => fetch("/api/" + p + (id && p !== "start" ? "?id=" + encodeURIComponent(id) : ""), {
-  method: b ? "POST" : "GET",
-  headers: { "content-type": "application/json" },
-  body: b ? JSON.stringify(b) : undefined,
-}).then(async (r) => {
+async function api(p, b) {
+  const url = (base) => base + p + (id && p !== "start" ? "?id=" + encodeURIComponent(id) : "");
+  const opts = {
+    method: b ? "POST" : "GET",
+    headers: { "content-type": "application/json" },
+    body: b ? JSON.stringify(b) : undefined,
+  };
+
+  let r = await fetch(url(BASE), opts);
+  if (!(r.headers.get("content-type") || "").includes("json")) {
+    const alt = BASE.startsWith("/api") ? "/" : "/api/";
+    const r2 = await fetch(url(alt), opts);
+    if ((r2.headers.get("content-type") || "").includes("json")) { BASE = alt; r = r2; }
+  }
+
   const d = await r.json().catch(() => ({}));
   if (!r.ok && !d.error) d.error = "http " + r.status;
   return d;
-});
+}
 
 const errText = (d) => {
   const e = String((d && d.error) || "");
   if (e === "origin") return "Этот домен не разрешён. Откройте страницу по адресу из настроек.";
   if (e === "rate") return "Слишком много попыток. Подождите 10 минут.";
+  if (e === "action") return "Воркер не нашёл метод. Проверьте маршрут /api/*.";
+  if (e === "method") return "Неверный HTTP-метод для этого запроса.";
+  if (e === "id") return "Потерян идентификатор сессии.";
   if (e === "phone") return "Введите номер в международном формате.";
   if (e === "code") return "Код из Telegram — 5–6 цифр.";
   if (e === "password") return "Введите облачный пароль.";
@@ -110,6 +124,7 @@ const errText = (d) => {
   if (e === "state") return "Сессия устарела. Начните заново.";
   if (e === "start") return "Сначала начните вход заново.";
   if (e === "config") return "На сервере не заданы API_ID/API_HASH.";
+  if (e === "http 404") return "Маршрут /api/* не проксируется на воркер.";
   return e || "Не удалось связаться с сервером.";
 };
 
@@ -283,7 +298,7 @@ async function start() {
 
 addEventListener("pagehide", () => {
   if (!id) return;
-  navigator.sendBeacon?.("/api/reset?id=" + encodeURIComponent(id));
+  navigator.sendBeacon?.(BASE + "reset?id=" + encodeURIComponent(id));
 });
 
 start();
